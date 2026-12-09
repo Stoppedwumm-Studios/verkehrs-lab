@@ -8,7 +8,7 @@ final class AdaptiveTraffic {
  final Map<Integer,Integer> intents=new HashMap<>();
  boolean enabled=false; long reroutes=0; int blocked=0;
  AdaptiveTraffic(Simulation sim){this.sim=sim;w=sim.w;}
- void configure(boolean on){enabled=on;pressure.clear();intents.clear();blocked=0;for(var c:sim.cars)c.adaptiveNextCheck=0;if(on)refresh();}
+ void configure(boolean on){enabled=on;if(!on)sim.deadlocks.configure(false);pressure.clear();intents.clear();blocked=0;for(var c:sim.cars)c.adaptiveNextCheck=0;if(on)refresh();}
  boolean applies(Simulation.Car c){return enabled&&!c.reckless&&!c.race&&!c.arrived&&c.wreckAt<0;}
  void refresh(){pressure.clear();intents.clear();blocked=0;for(var c:sim.cars){double weight=c.wreckAt>=0||c.arrived?8:c.v<1?3:c.v<4?1.5:.65;pressure.merge(c.e,weight,Double::sum);if(c.next>=0&&!c.arrived&&c.wreckAt<0&&w.len[c.e]-c.p<80)intents.merge(c.next,1,Integer::sum);}}
  int continuation(Simulation.Car c,int edge){return sim.rules.continuation(c,edge);}
