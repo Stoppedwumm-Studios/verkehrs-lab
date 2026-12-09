@@ -141,3 +141,11 @@ Before using Rust for Niedersachsen, build it on the target machine and run the 
 ```
 
 The check builds both converters, converts the same map into two temporary folders, compares binary road/path graphs, names, restriction sets, addresses, towns and scenery, and removes the temporary folders. It fails loudly if a difference is detected. No native performance or statewide conversion is guaranteed until tested on the target server.
+
+## Railway simulation (initial integration)
+
+Reconvert your existing `.osm.pbf` with the Java converter or rebuild the Rust converter before importing. New conversions include `rail-edges.bin` (48-byte big-endian track records) and `rail-points.tsv` (OSM station, halt, signal, switch and crossing nodes). Road-only worlds remain readable. Track speed limits, gauge, inferred elevation and electrification flags are retained. The Railway panel controls the train population, selects a service, follows trains in 3D or cab view, and switches between automatic operation and manual traction/braking. The server applies the same fixed-step clock to rail, road, pedestrian and bicycle traffic. Mapped crossings close ahead of trains and reopen after their tails pass. Cars and active travellers wait at closed crossings; a train brakes for detected road users on the crossing.
+
+Services are currently generated bidirectional station shuttles, not actual GTFS timetables. Each service reserves its entire path and switch nodes for its lifetime, deliberately restricting throughput to avoid conflicting routes. Directional-only tracks are imported for display but excluded from shuttle routing. Route reservations are not a full German signal-box or PZB/LZB/ETCS implementation. Station stops and gradients are approximate; electrical flags are metadata, not traction-system enforcement. Rail-rail collision protection depends on shared OSM track nodes, and road-rail interaction depends on mapped crossings. No real-world safety use.
+
+Test with `javac -cp bin -d bin tests/RailTest.java && java -cp bin RailTest /path/to/converted-world` (requires a converted extract with stations and level crossings, e.g. Vechta). Rust converter parity must be verified with `tests/check-rust.sh` on a machine with Cargo.
