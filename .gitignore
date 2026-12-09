@@ -1,0 +1,11 @@
+/bin/
+/native/
+/rust-converter/target/
+/worlds/
+/*-world/
+/uploads/
+*.osm.pbf
+*.pbf
+*.jar
+*.class
+.DS_Store
