@@ -10,3 +10,4 @@ mkdir -p native
 cp rust-converter/target/release/traffic-converter native/traffic-converter
 chmod +x native/traffic-converter
 native/traffic-converter --version
+./build-compute.sh

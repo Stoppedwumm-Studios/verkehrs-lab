@@ -6,6 +6,7 @@ import java.util.function.IntConsumer;
 /** Compact graph plus on-demand scenery tiles. Coordinates are metres, z points south. */
 final class World {
  final Map<Integer,Set<Integer>> onlyTurns=new HashMap<>(),noTurns=new HashMap<>();
+ final NativeCompute compute=new NativeCompute(this);
  final Path dir; final int n,m; final float[] x,z,height,len,angle,ey; final int[] tag,a,b,type,speed,lanes,flags,name,head,inHead,next,inNext,degree; final String[] names;
  final Map<Long,Ints> roads=new HashMap<>(), majorRoads=new HashMap<>(); final List<Place> towns=new ArrayList<>();
  final LinkedHashMap<Long,List<Feature>> scenery=new LinkedHashMap<>(128,.75f,true){protected boolean removeEldestEntry(Map.Entry<Long,List<Feature>> e){return size()>96;}};
@@ -13,7 +14,7 @@ final class World {
  final java.util.concurrent.ExecutorService prefetcher=java.util.concurrent.Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"scenery-prefetch");t.setDaemon(true);return t;});
  volatile int prefetchX=Integer.MIN_VALUE,prefetchZ=Integer.MIN_VALUE; volatile boolean prefetchRunning;
  void prefetch(double x,double z){int tx=tile(x),tz=tile(z);if(prefetchRunning||(tx==prefetchX&&tz==prefetchZ)||prefetcher.isShutdown())return;prefetchX=tx;prefetchZ=tz;prefetchRunning=true;prefetcher.submit(()->{try{for(int r=0;r<=2&&!Thread.currentThread().isInterrupted();r++)for(int dx=-r;dx<=r;dx++)for(int dz=-r;dz<=r;dz++)if(Math.max(Math.abs(dx),Math.abs(dz))==r)tileData(tx+dx,tz+dz);}finally{prefetchRunning=false;}});}
- void close(){prefetcher.shutdownNow();}
+ void close(){compute.close();prefetcher.shutdownNow();}
  final int[] drawStamp; int stamp; float minX=Float.POSITIVE_INFINITY,maxX=-minX,minZ=minX,maxZ=-minX;
  record Place(String label,float x,float z,int rank) {Place(String label,float x,float z){this(label,x,z,2);} public String toString(){return label;}}
  record Feature(int kind,float x,float z,float w,float d,float h,float angle){boolean contains(double xx,double zz,double margin){double dx=xx-x,dz=zz-z,cs=Math.cos(angle),sn=Math.sin(angle);return Math.abs(dx*cs+dz*sn)<w/2+margin&&Math.abs(-dx*sn+dz*cs)<d/2+margin;}}

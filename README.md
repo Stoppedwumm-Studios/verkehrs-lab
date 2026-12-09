@@ -149,3 +149,26 @@ Reconvert your existing `.osm.pbf` with the Java converter or rebuild the Rust c
 Services are currently generated bidirectional station shuttles, not actual GTFS timetables. Each service reserves its entire path and switch nodes for its lifetime, deliberately restricting throughput to avoid conflicting routes. Directional-only tracks are imported for display but excluded from shuttle routing. Route reservations are not a full German signal-box or PZB/LZB/ETCS implementation. Station stops and gradients are approximate; electrical flags are metadata, not traction-system enforcement. Rail-rail collision protection depends on shared OSM track nodes, and road-rail interaction depends on mapped crossings. No real-world safety use.
 
 Test with `javac -cp bin -d bin tests/RailTest.java && java -cp bin RailTest /path/to/converted-world` (requires a converted extract with stations and level crossings, e.g. Vechta). Rust converter parity must be verified with `tests/check-rust.sh` on a machine with Cargo.
+
+## Hybrid Java/Rust compute backend (VLC1)
+
+The first hybrid release keeps Java authoritative for simulation, HTTP/SSE, map management and traffic rules. The separately launched Rust process handles shared reverse-Dijkstra route fields (including OSM turn restrictions) and multithreaded collision broadphase queries. Rust workers return candidates only; Java still resolves the actual collisions in the original deterministic order. Car AI, railway interlocking, pedestrian/cyclist routines and traffic-light state are still Java code. This is an incremental migration, not a fully native simulation engine.
+
+```sh
+./build.sh
+./build-rust.sh             # builds converter AND compute worker
+# OR ./build-compute.sh     # standalone worker; uses only rustc, no Cargo dependencies
+./launch.sh --compute auto --compute-threads 8
+```
+
+Windows: `build.bat`, `powershell -File build-rust.ps1` (or `build-compute.ps1`), `launch.bat --compute auto --compute-threads 8`. `--compute auto` uses the native worker when installed; `--compute java` keeps all calculations in Java; `--compute rust` requires a successful native handshake at world load. Worker count accepts 1–64; default is available processors capped at 16. `--native-collision-min 1000` selects the minimum number of cars for offloading collision candidates. Set it to `0` to disable collision offload (routing remains native), or `1` for testing small populations. These defaults are provisional; socket overhead can outweigh native compute savings. Set `TRAFFIC_COMPUTE` on the server to override the installed worker path; it is not controlled by browser requests.
+
+Java opens a temporary loopback-only TCP listener for each loaded world, starts `native/traffic-compute`, and authenticates a single persistent connection with a random one-time token. No extra publicly exposed port is required. World changes and shutdown close the old connection and terminate the child. The graph is transferred once, lazily on the first uncached route; this preserves the exact Java graph and existing TRJ1 files. Native pathfinding runs outside the simulation lock. Collision jobs use a persistent Rust thread pool; each batch reads immutable positions. If native routing is busy, the simulation uses Java broadphase without waiting for it. Socket failure, malformed replies, timeouts, worker termination and oversized collision batches fall back to Java without resetting vehicles. After a failed connection, reload the world to reconnect. The UI shows the active backend and completed native job counts; GET `/api/compute` also reports settings, counters and fallback details.
+
+VLC1 protocol: network byte order; authentication `u32 magic=0x564c4331`, 32-byte token, echoed magic. Requests are serialized on one socket: opcode 1 uploads the graph and restrictions; opcode 2 requests a route field from Java-selected destination nodes; opcode 3 sends car positions and receives ordered candidate lists. Count fields and response indices are validated, and socket operations have deadlines. The native process maintains an additional graph copy, so hybrid routing trades memory for offload. No new map format or reconversion is needed.
+
+### Verification
+
+`./tests/check-compute.sh [path/to/converted-world]` compiles the standalone engine, runs its Rust unit tests, compares native and Java route fields and collision-candidate order, then kills the worker to test fallback. The optional world argument extends route parity checks to a real imported map. `TRAFFIC_COMPUTE="$PWD/tests/mock-compute.py"` may be used for Java-only protocol testing; this test double is not the native engine and must not be used for production. Existing Java rules, junction, jam-recovery, active-travel and railway regression tests remain applicable.
+
+Actual Rust compilation and native performance are not verified in the original build environment (no Rust toolchain installed). Java integration and protocol tests with the test double passed. Full native/Java performance measurements on Niedersachsen are still needed before claiming a speed improvement.

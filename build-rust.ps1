@@ -6,4 +6,6 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 New-Item -ItemType Directory -Force native | Out-Null
 Copy-Item rust-converter/target/release/traffic-converter.exe native/traffic-converter.exe -Force
 & native/traffic-converter.exe --version
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+& "$PSScriptRoot/build-compute.ps1"
 exit $LASTEXITCODE
