@@ -28,7 +28,7 @@ final class RoundaboutFlow {
     sim.near(xx,zz,(to-from)*.5+8,o->{if(o==c||o.e!=k||Math.abs(o.y-w.y(k,o.p))>2||Math.abs(o.lateral-w.offset(k))>2.1)return;double d=base+o.p;if(d>=0&&d<=dist[0]&&(best[0]==null||d<dist[0]||o.id<best[0].id)){best[0]=o;dist[0]=d;}});
     if(best[0]!=null)return new Ahead(best[0],dist[0]);
    }
-   traversed+=w.len[e];int onward=ringOnly?ringNext(e):next(c,e);if(onward<0||onward==e||onward==first)break;e=onward;
+   traversed+=w.len[e];int onward=ringOnly?ringNext(e):next(c,e);if(onward<0||onward==e||onward==first||w.b[onward]==w.a[e])break;e=onward;
   }return null;
  }
  Ahead leader(Simulation.Car c,double limit){return ahead(c,c.e,c.p,limit,false);}
