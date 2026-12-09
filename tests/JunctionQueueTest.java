@@ -1,0 +1,10 @@
+import java.util.*;
+public class JunctionQueueTest {
+ static void check(boolean b,String label){if(!b)throw new AssertionError(label);System.out.println("PASS: "+label);}
+ public static void main(String[] args)throws Exception{
+  var s=JamRecoveryTest.setup(1);var front=JamRecoveryTest.car(s,1,0,3,2.5);var rear=JamRecoveryTest.car(s,2,0,3,9);rear.v=12;s.time=35;s.rebuildGrid();s.rules.prepare();check(s.rules.grant.get(0)==front,"Fast follower cannot reserve a junction ahead of queue leader");s.drive(rear,.05);check(s.reservations.isEmpty(),"Waiting follower cannot hold reservation");s.reservations.put(0,front);check(!s.rules.lockValid(0,front),"Incoming vehicle cannot retain a stale reservation");s.tick(.05,Set.of());check(s.reservations.isEmpty(),"Stale reservation cleared by simulation tick");s.w.close();
+  s=JamRecoveryTest.setup(1);front=JamRecoveryTest.car(s,1,0,3,2.5);rear=JamRecoveryTest.car(s,2,0,3,7.5);s.time=35;double start=front.x;boolean crossed=false;for(int i=0;i<200;i++){s.tick(.05,Set.of());if(front.e==3){crossed=true;break;}}check(crossed&&front.x>start,"Green light queue leader crosses with a follower present");check(s.reservations.get(0)==front,"Actual crossing acquires reservation");for(int i=0;i<200;i++)s.tick(.05,Set.of());check(rear.e==3,"Follower proceeds after first car clears");s.w.close();
+  s=JamRecoveryTest.setup(1);var a=JamRecoveryTest.car(s,1,0,3,1);var b=JamRecoveryTest.car(s,2,6,5,1);b.x=a.x+.4;b.z=a.z+.4;a.recoveryProtected=b.recoveryProtected=true;JamRecoveryTest.mark(s);check(JamRecovery.overlap(a,b),"Detect stationary intersecting vehicle bodies");s.recovery.tick();check(s.recovery.recovered==1&&s.cars.size()==2,"Persistent overlap cleared even if both cars report protected wait");s.w.close();
+  s=JamRecoveryTest.setup(1);a=JamRecoveryTest.car(s,1,0,3,2.5);b=JamRecoveryTest.car(s,2,0,3,7.5);a.recoveryProtected=b.recoveryProtected=true;JamRecoveryTest.mark(s);s.recovery.tick();check(s.recovery.recovered==0,"Properly spaced stationary red-light queue is untouched");s.w.close();
+ }
+}

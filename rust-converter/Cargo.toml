@@ -1,0 +1,11 @@
+[package]
+name = "traffic-converter"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+flate2 = "1"
+memmap2 = "0.9"
+rayon = "1"
+[profile.release]
+lto = "thin"
+codegen-units = 1
