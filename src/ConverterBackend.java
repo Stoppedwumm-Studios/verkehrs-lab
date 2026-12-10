@@ -12,7 +12,7 @@ final class ConverterBackend {
  }
  static Path nativeBinary(){
   String file=System.getProperty("os.name","").toLowerCase(Locale.ROOT).contains("win")?"traffic-converter.exe":"traffic-converter";
-  List<Path> candidates=new ArrayList<>();String env=System.getenv("TRAFFIC_CONVERTER");if(env!=null&&!env.isBlank()){try{candidates.add(Path.of(env));}catch(InvalidPathException ignored){}}
+  List<Path> candidates=new ArrayList<>();String env=EnvConfig.get("TRAFFIC_CONVERTER");if(env!=null&&!env.isBlank()){try{candidates.add(Path.of(env));}catch(InvalidPathException ignored){}}
   List<Path> roots=new ArrayList<>();roots.add(Path.of("").toAbsolutePath());try{Path code=Path.of(ConverterBackend.class.getProtectionDomain().getCodeSource().getLocation().toURI());roots.add(Files.isDirectory(code)?code.getParent():code.getParent());}catch(Exception ignored){}
   for(Path root:roots){if(root==null)continue;candidates.add(root.resolve("native").resolve(file));candidates.add(root.resolve("rust-converter/target/release").resolve(file));}
   for(Path p:candidates)try{if(Files.isRegularFile(p)&&Files.isExecutable(p))return p.toRealPath();}catch(IOException ignored){}

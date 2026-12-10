@@ -13,6 +13,10 @@ Open **http://127.0.0.1:8080/** in Chrome or Firefox. The included Vechta world 
 
 The server binds to loopback only. It is designed for one controlling browser and one shared world, not public internet hosting or independent multiplayer. Closing the browser does not stop the simulation. Pause before leaving if desired.
 
+## Environment configuration
+
+The Java entry point automatically reads a UTF-8 `.env` file from the working directory at startup (the launch scripts use the project directory). Copy `.env.example` to `.env` and set `PORT=9090`, for example. Port precedence is explicit `--port`, inherited process environment `PORT`, `.env` `PORT`, then 8080. Port 0 requests an ephemeral port; malformed or out-of-range values are rejected. The HTTP listener remains loopback-only. Existing `TRAFFIC_COMPUTE` and `TRAFFIC_CONVERTER` executable overrides also accept dotenv values, with inherited environment taking precedence. The parser supports blank lines, comments, optional `export`, single/double quotes, and common double-quoted escapes; it never executes shell commands or expands variables. Other dotenv keys are parsed but are not injected into the JVM or child-process environment. The file is optional and ignored by Git. Changes take effect after restart.
+
 ## Create a world
 
 Click **World library**, choose an `.osm.pbf` file, name the world, choose converter RAM, and select Create world. The file is uploaded to the local Java server on disk, converted in a separate Java process, and registered in `worlds/`. The conversion log and cancel control are in the menu. Cancellation applies to the conversion process, not the initial file upload. A completed world is opened automatically. Large extracts require enough disk for the input, temporary index and converted output.

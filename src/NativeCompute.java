@@ -22,7 +22,7 @@ final class NativeCompute implements AutoCloseable {
  NativeCompute(World world){this.world=world;}
  static Path binary(){
   String file=System.getProperty("os.name","").toLowerCase(Locale.ROOT).contains("win")?"traffic-compute.exe":"traffic-compute";
-  String override=System.getenv("TRAFFIC_COMPUTE");
+  String override=EnvConfig.get("TRAFFIC_COMPUTE");
   if(override!=null&&!override.isBlank()){try{Path p=Path.of(override).toAbsolutePath();return Files.isRegularFile(p)&&Files.isExecutable(p)?p:null;}catch(InvalidPathException ex){return null;}}
   List<Path> roots=new ArrayList<>();roots.add(Path.of("").toAbsolutePath());try{roots.add(Path.of(NativeCompute.class.getProtectionDomain().getCodeSource().getLocation().toURI()).getParent());}catch(Exception ignored){}
   for(Path root:roots){if(root==null)continue;Path p=root.resolve("native").resolve(file);if(Files.isRegularFile(p)&&Files.isExecutable(p))return p;}

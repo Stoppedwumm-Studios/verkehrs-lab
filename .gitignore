@@ -9,3 +9,8 @@
 *.jar
 *.class
 .DS_Store
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
